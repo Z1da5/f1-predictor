@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F1 Predictor – tipování závodů Formule 1</title>
+  <meta name="description" content="Tipni si pódium Grand Prix, ulož tip a sleduj své body.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Přeskočit na obsah</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#/zavody">F1 <span>Predictor</span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+        Menu
+      </button>
+      <nav id="main-nav" class="main-nav" aria-label="Hlavní navigace">
+        <ul>
+          <li><a href="#/zavody" data-route="zavody">Závody</a></li>
+          <li><a href="#/moje-tipy" data-route="moje-tipy">Moje tipy</a></li>
+          <li><a href="#/pravidla" data-route="pravidla">Pravidla</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container" tabindex="-1">
+    <!-- Obsah stránek vykresluje js/app.js -->
+    <noscript><p>Aplikace vyžaduje zapnutý JavaScript.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Školní prototyp ETE32E · ČZU PEF. Data jsou demonstrační, nejde o oficiální kalendář ani výsledky F1.</p>
+      <p id="debug-info" class="debug" hidden></p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
