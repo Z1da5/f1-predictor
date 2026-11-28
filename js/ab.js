@@ -5,27 +5,60 @@
 
 import { readJSON, writeJSON } from './storage.js';
 
-// Google Form „F1 Predictor – výsledky A/B testu“ (zbytek otázek vyplní účastník sám).
-const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfMGjFXdhXbqWUBZHAYVr_xHZvD8BwXovrGmR5rZCyLPh-5Ag/viewform';
+// Výsledky se zapisují do Google Formu „F1 Predictor – výsledky A/B testu“ automaticky
+// (POST na formResponse). Účastník formulář Googlu vůbec nevidí.
+const FORM_RESPONSE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfMGjFXdhXbqWUBZHAYVr_xHZvD8BwXovrGmR5rZCyLPh-5Ag/formResponse';
 const FORM_FIELDS = {
-  variant: 'entry.1102084528',
-  seconds: 'entry.1248985722',
-  attempts: 'entry.883956925',
-  device: 'entry.1319642808',
+  variant: 'entry.1102084528',  // A | B (povinné)
+  seconds: 'entry.1248985722',  // čas v s (povinné)
+  attempts: 'entry.883956925',  // počet pokusů
+  device: 'entry.1319642808',   // Mobil | Počítač (povinné)
+  wrongGp: 'entry.1837276560',  // Ano | Ne
+  ease: 'entry.978422343',      // 1–5
+  note: 'entry.94152069',       // volný text
 };
+const PENDING_KEY = 'f1p_ab_pending';
 
-/** Odkaz na formulář s předvyplněnou variantou, časem, pokusy a zařízením. */
-export function buildFormUrl({ variant, seconds, attempts }) {
-  const device = window.matchMedia('(max-width: 767px)').matches ? 'Mobil' : 'Počítač';
-  const params = new URLSearchParams({
-    usp: 'pp_url',
-    [FORM_FIELDS.variant]: variant,
-    [FORM_FIELDS.seconds]: String(seconds).replace('.', ','),
-    [FORM_FIELDS.attempts]: String(attempts),
-    [FORM_FIELDS.device]: device,
-  });
-  return `${FORM_URL}?${params}`;
+const detectDevice = () => (window.matchMedia('(max-width: 767px)').matches ? 'Mobil' : 'Počítač');
+
+function toFormData(result, survey = {}) {
+  const fd = new FormData();
+  fd.append(FORM_FIELDS.variant, result.variant);
+  fd.append(FORM_FIELDS.seconds, String(result.seconds).replace('.', ','));
+  fd.append(FORM_FIELDS.attempts, String(result.attempts));
+  fd.append(FORM_FIELDS.device, result.device);
+  if (survey.wrongGp) fd.append(FORM_FIELDS.wrongGp, survey.wrongGp);
+  if (survey.ease) fd.append(FORM_FIELDS.ease, survey.ease);
+  if (survey.note) fd.append(FORM_FIELDS.note, survey.note);
+  return fd;
 }
+
+/**
+ * Odešle výsledek do formuláře. Google nevrací CORS hlavičky, proto `no-cors`
+ * (odpověď nejde přečíst – úspěch ověříme v záložce Odpovědi).
+ */
+export async function submitResult(result, survey) {
+  writeJSON(PENDING_KEY, null);
+  try {
+    await fetch(FORM_RESPONSE_URL, { method: 'POST', mode: 'no-cors', body: toFormData(result, survey) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Pojistka: když účastník odejde bez dotazníku, odešle se aspoň měření (varianta, čas, pokusy). */
+export function flushPending() {
+  const pending = readJSON(PENDING_KEY, null);
+  if (!pending) return;
+  writeJSON(PENDING_KEY, null);
+  const fd = toFormData(pending);
+  if (!navigator.sendBeacon?.(FORM_RESPONSE_URL, fd)) {
+    fetch(FORM_RESPONSE_URL, { method: 'POST', mode: 'no-cors', body: fd, keepalive: true }).catch(() => {});
+  }
+}
+
+window.addEventListener('pagehide', flushPending);
 
 const VARIANT_KEY = 'f1p_ab_variant';
 const SESSION_KEY = 'f1p_ab_session'; // { startedAt, attempts, finished }
@@ -36,10 +69,12 @@ export function resetTest() {
   try {
     localStorage.removeItem(VARIANT_KEY);
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem('f1p_ab_pending');
   } catch { /* nic */ }
 }
 
-if (params.get('reset') === '1') resetTest();
+// Před resetem odeslat případné neodeslané měření předchozího účastníka
+if (params.get('reset') === '1') { flushPending(); resetTest(); }
 
 /** @returns {'A'|'B'} */
 export function getVariant() {
@@ -81,8 +116,10 @@ export function finishTimer(raceId) {
     raceId,
     seconds: Math.round((Date.now() - s.startedAt) / 100) / 10,
     attempts: s.attempts,
+    device: detectDevice(),
   };
   setSession({ ...s, finished });
+  writeJSON(PENDING_KEY, finished); // čeká na dotazník; při odchodu se odešle samo
   return finished;
 }
 

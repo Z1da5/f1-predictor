@@ -4,7 +4,7 @@
 import { DRIVERS, RACES, getRace, getDriver, getResult, raceStatus, formatRound } from './data.js';
 import { getTips, getTip, saveTip } from './storage.js';
 import { scoreTip, validateTip, MAX_POINTS, POINTS } from './scoring.js';
-import { getVariant, startTimer, registerAttempt, finishTimer, isDebug, buildFormUrl } from './ab.js';
+import { getVariant, startTimer, registerAttempt, finishTimer, isDebug, submitResult, flushPending } from './ab.js';
 
 const main = document.getElementById('main');
 const POSITIONS = ['p1', 'p2', 'p3'];
@@ -155,18 +155,69 @@ function bindTipForm(race) {
     }
 
     const ab = finishTimer(race.id);
-    if (ab) {
-      feedback.insertAdjacentHTML('beforeend', `
-        <section class="ab-box" aria-labelledby="ab-title">
-          <h3 id="ab-title">Děkujeme – test je dokončený</h3>
-          <dl>
-            <dt>Varianta</dt><dd>${ab.variant}</dd>
-            <dt>Čas</dt><dd>${ab.seconds.toLocaleString('cs-CZ')} s</dd>
-            <dt>Pokusy o odeslání</dt><dd>${ab.attempts}</dd>
-          </dl>
-          <a class="btn btn--primary" href="${buildFormUrl(ab)}" target="_blank" rel="noopener">Zapsat výsledek do formuláře<span class="visually-hidden"> (otevře se v novém okně)</span></a>
-        </section>`);
+    if (ab) showSurvey(feedback, ab);
+  });
+}
+
+// ---------- Krátký dotazník po dokončení A/B úkolu ----------
+function showSurvey(container, ab) {
+  const scale = [1, 2, 3, 4, 5].map((n) => `
+    <label class="choice"><input type="radio" name="ease" value="${n}"> ${n}${n === 1 ? ' – velmi obtížné' : n === 5 ? ' – velmi jednoduché' : ''}</label>`).join('');
+
+  container.insertAdjacentHTML('beforeend', `
+    <section class="ab-box" aria-labelledby="ab-title">
+      <h3 id="ab-title">Úkol je splněný – ještě dvě rychlé otázky</h3>
+      <dl>
+        <dt>Varianta</dt><dd>${ab.variant}</dd>
+        <dt>Čas</dt><dd>${ab.seconds.toLocaleString('cs-CZ')} s</dd>
+        <dt>Pokusy o odeslání</dt><dd>${ab.attempts}</dd>
+      </dl>
+      <form id="ab-survey" class="survey" novalidate>
+        <fieldset aria-describedby="wrongGp-error">
+          <legend>Vybral(a) jsi nejdřív jiné GP, než bylo v úkolu? *</legend>
+          <label class="choice"><input type="radio" name="wrongGp" value="Ano"> Ano</label>
+          <label class="choice"><input type="radio" name="wrongGp" value="Ne"> Ne</label>
+          <p class="field-error" id="wrongGp-error"></p>
+        </fieldset>
+        <fieldset aria-describedby="ease-error">
+          <legend>Jak jednoduché bylo splnit úkol? *</legend>
+          <div class="scale">${scale}</div>
+          <p class="field-error" id="ease-error"></p>
+        </fieldset>
+        <div class="field">
+          <label for="note">Co bylo srozumitelné a co ti překáželo? (nepovinné)</label>
+          <textarea id="note" name="note" rows="3"></textarea>
+        </div>
+        <button class="btn btn--primary" type="submit">Odeslat hodnocení</button>
+      </form>
+      <p id="survey-status" class="form-message" role="status" aria-live="polite"></p>
+    </section>`);
+
+  const form = document.getElementById('ab-survey');
+  const status = document.getElementById('survey-status');
+
+  form.addEventListener('change', (e) => {
+    if (e.target.type === 'radio') document.getElementById(`${e.target.name}-error`).textContent = '';
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const wrongGp = form.elements.wrongGp.value;
+    const ease = form.elements.ease.value;
+    document.getElementById('wrongGp-error').textContent = wrongGp ? '' : 'Vyber Ano, nebo Ne.';
+    document.getElementById('ease-error').textContent = ease ? '' : 'Vyber hodnocení 1–5.';
+    if (!wrongGp || !ease) {
+      form.querySelector(`input[name="${wrongGp ? 'ease' : 'wrongGp'}"]`).focus();
+      return;
     }
+
+    form.querySelector('button').disabled = true;
+    const ok = await submitResult(ab, { wrongGp, ease, note: form.elements.note.value.trim() });
+    form.remove();
+    status.className = `form-message form-message--${ok ? 'ok' : 'error'}`;
+    status.textContent = ok
+      ? 'Děkujeme! Výsledek je zaznamenaný.'
+      : 'Výsledek se nepodařilo odeslat. Zkontroluj připojení k internetu a dej vědět organizátorovi.';
   });
 }
 
@@ -288,6 +339,7 @@ function resolve() {
 let firstRender = true;
 
 function render() {
+  flushPending(); // dotazník zmizel (navigace / nové načtení) → odeslat aspoň měření
   const { route, view } = resolve();
   main.innerHTML = view.html;
   document.title = view.title;

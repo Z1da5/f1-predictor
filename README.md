@@ -27,7 +27,9 @@ js/app.js         hash router (#/zavody, #/tip/:id, #/moje-tipy, #/pravidla) a v
 - Varianta se přidělí náhodně při první návštěvě a uloží se (`f1p_ab_variant`).
 - Měření začíná při prvním zobrazení stránky Závody a končí při prvním úspěšném uložení tipu.
   Pak se zobrazí panel s variantou, časem a počtem pokusů a s tlačítkem na formulář.
-- Tlačítko „Zapsat výsledek do formuláře“ otevře Google Form „F1 Predictor – výsledky A/B testu“ s předvyplněnou variantou, časem, pokusy a zařízením. Účastník doplní chybnou volbu GP, hodnocení 1–5 a poznámku. Odpovědi jsou v záložce Odpovědi daného formuláře (jde je exportovat do Tabulek).
+- Po uložení tipu se v aplikaci zobrazí krátký dotazník (jiné GP ano/ne, hodnocení 1–5, poznámka). Po odeslání aplikace sama zapíše variantu, čas, pokusy, zařízení a odpovědi do Google Formu „F1 Predictor – výsledky A/B testu“ (POST na `formResponse`, viz `js/ab.js`).
+- Když účastník dotazník nevyplní a odejde, odešle se aspoň měření (varianta, čas, pokusy, zařízení).
+- Odpovědi: formulář ve složce IT ClientSide na Disku → záložka Odpovědi → Propojit s Tabulkami.
 - Parametry URL pro moderátora:
   - `?variant=A` / `?variant=B` vynutí variantu,
   - `?reset=1` smaže variantu i měření (před dalším účastníkem na stejném zařízení),
