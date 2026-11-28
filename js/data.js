@@ -64,6 +64,11 @@ export const RESULTS = {
   mia: { p1: 'pia', p2: 'nor', p3: 'rus' },
 };
 
+// Krátký název podle wireframů: „Velká cena Itálie“ → „GP Itálie“
+RACES.forEach((r) => { r.short = r.name.replace('Velká cena ', 'GP '); });
+
+export const formatRound = (round) => String(round).padStart(2, '0');
+
 export const getRace = (id) => RACES.find((r) => r.id === id) ?? null;
 export const getDriver = (id) => DRIVERS.find((d) => d.id === id) ?? null;
 export const getResult = (raceId) => RESULTS[raceId] ?? null;

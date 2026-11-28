@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>F1 Predictor – tipování závodů Formule 1</title>
   <meta name="description" content="Tipni si pódium Grand Prix, ulož tip a sleduj své body.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231f1f1f'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='15' fill='%23fff' text-anchor='middle'%3EF1%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,9 +16,11 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="logo" href="#/zavody">F1 <span>Predictor</span></a>
+      <a class="logo" href="#/zavody"><span class="logo__f1">F1</span> Predictor</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
-        Menu
+        <svg class="icon icon--open" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        <svg class="icon icon--close" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        <span class="visually-hidden">Menu</span>
       </button>
       <nav id="main-nav" class="main-nav" aria-label="Hlavní navigace">
         <ul>
@@ -25,6 +31,7 @@
       </nav>
     </div>
   </header>
+  <div class="menu-backdrop" hidden></div>
 
   <main id="main" class="container" tabindex="-1">
     <!-- Obsah stránek vykresluje js/app.js -->
@@ -32,8 +39,12 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p>Školní prototyp ETE32E · ČZU PEF. Data jsou demonstrační, nejde o oficiální kalendář ani výsledky F1.</p>
+    <div class="container footer-inner">
+      <p>Ukázková data a výsledky (školní prototyp ETE32E · ČZU PEF)</p>
+      <p>Tipy se ukládají jen v tomto prohlížeči.</p>
+      <a class="to-top" href="#main" aria-label="Zpět nahoru">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+      </a>
       <p id="debug-info" class="debug" hidden></p>
     </div>
   </footer>
