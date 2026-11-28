@@ -27,7 +27,7 @@ js/app.js         hash router (#/zavody, #/tip/:id, #/moje-tipy, #/pravidla) a v
 - Varianta se přidělí náhodně při první návštěvě a uloží se (`f1p_ab_variant`).
 - Měření začíná při prvním zobrazení stránky Závody a končí při prvním úspěšném uložení tipu.
   Pak se zobrazí panel s variantou, časem a počtem pokusů a s tlačítkem na formulář.
-- **Do `js/ab.js` doplňte `RESULTS_FORM_URL`** (Google Form: varianta, čas, pokusy, chybná volba GP ano/ne, hodnocení 1–5, poznámka).
+- Tlačítko „Zapsat výsledek do formuláře“ otevře Google Form „F1 Predictor – výsledky A/B testu“ s předvyplněnou variantou, časem, pokusy a zařízením. Účastník doplní chybnou volbu GP, hodnocení 1–5 a poznámku. Odpovědi jsou v záložce Odpovědi daného formuláře (jde je exportovat do Tabulek).
 - Parametry URL pro moderátora:
   - `?variant=A` / `?variant=B` vynutí variantu,
   - `?reset=1` smaže variantu i měření (před dalším účastníkem na stejném zařízení),
@@ -37,7 +37,6 @@ js/app.js         hash router (#/zavody, #/tip/:id, #/moje-tipy, #/pravidla) a v
 ## Co zbývá (Realizace a testování)
 
 - [ ] Nasadit na GitHub Pages (Settings → Pages → branch `main` / root) a odkaz rozeslat účastníkům.
-- [ ] Vytvořit Google Form a doplnit `RESULTS_FORM_URL`.
 - [ ] Vizuální doladění podle wireframů (barvy, typografie, logo).
 - [ ] Ošetření chybových stavů: neplatný závod, selhání localStorage a prázdná historie jsou hotové; projít další.
 - [ ] Testy přístupnosti: Lighthouse, WAVE nebo axe, ovládání jen klávesnicí, kontrast, zoom 200 %.

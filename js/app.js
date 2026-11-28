@@ -4,7 +4,7 @@
 import { DRIVERS, RACES, getRace, getDriver, getResult, raceStatus } from './data.js';
 import { getTips, getTip, saveTip } from './storage.js';
 import { scoreTip, validateTip, MAX_POINTS, POINTS } from './scoring.js';
-import { getVariant, startTimer, registerAttempt, finishTimer, isDebug, RESULTS_FORM_URL } from './ab.js';
+import { getVariant, startTimer, registerAttempt, finishTimer, isDebug, buildFormUrl } from './ab.js';
 
 const main = document.getElementById('main');
 const POSITIONS = ['p1', 'p2', 'p3'];
@@ -155,7 +155,7 @@ function bindTipForm(race) {
             <dt>Pokusy o odeslání</dt><dd>${ab.attempts}</dd>
             <dt>Závod</dt><dd>${race.name}</dd>
           </dl>
-          <a class="btn btn--secondary" href="${RESULTS_FORM_URL}" target="_blank" rel="noopener">Zapsat výsledek do formuláře</a>
+          <a class="btn btn--secondary" href="${buildFormUrl(ab)}" target="_blank" rel="noopener">Zapsat výsledek do formuláře</a>
         </section>`);
     }
   });

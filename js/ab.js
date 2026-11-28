@@ -5,8 +5,27 @@
 
 import { readJSON, writeJSON } from './storage.js';
 
-// Doplňte odkaz na Google Form pro zápis výsledků (varianta, čas, pokusy, hodnocení 1–5).
-export const RESULTS_FORM_URL = 'https://forms.gle/DOPLNIT';
+// Google Form „F1 Predictor – výsledky A/B testu“ (zbytek otázek vyplní účastník sám).
+const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfMGjFXdhXbqWUBZHAYVr_xHZvD8BwXovrGmR5rZCyLPh-5Ag/viewform';
+const FORM_FIELDS = {
+  variant: 'entry.1102084528',
+  seconds: 'entry.1248985722',
+  attempts: 'entry.883956925',
+  device: 'entry.1319642808',
+};
+
+/** Odkaz na formulář s předvyplněnou variantou, časem, pokusy a zařízením. */
+export function buildFormUrl({ variant, seconds, attempts }) {
+  const device = window.matchMedia('(max-width: 767px)').matches ? 'Mobil' : 'Počítač';
+  const params = new URLSearchParams({
+    usp: 'pp_url',
+    [FORM_FIELDS.variant]: variant,
+    [FORM_FIELDS.seconds]: String(seconds).replace('.', ','),
+    [FORM_FIELDS.attempts]: String(attempts),
+    [FORM_FIELDS.device]: device,
+  });
+  return `${FORM_URL}?${params}`;
+}
 
 const VARIANT_KEY = 'f1p_ab_variant';
 const SESSION_KEY = 'f1p_ab_session'; // { startedAt, attempts, finished }
