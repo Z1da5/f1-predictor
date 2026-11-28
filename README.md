@@ -27,14 +27,15 @@ js/app.js         hash router (#/zavody, #/tip/:id, #/moje-tipy, #/pravidla) a v
 - Varianta se přidělí náhodně při první návštěvě a uloží se (`f1p_ab_variant`).
 - Měření začíná při prvním zobrazení stránky Závody a končí při prvním úspěšném uložení tipu.
   Pak se zobrazí panel s variantou, časem a počtem pokusů a s tlačítkem na formulář.
-- Po uložení tipu se v aplikaci zobrazí krátký dotazník (jiné GP ano/ne, hodnocení 1–5, poznámka). Po odeslání aplikace sama zapíše variantu, čas, pokusy, zařízení a odpovědi do Google Formu „F1 Predictor – výsledky A/B testu“ (POST na `formResponse`, viz `js/ab.js`).
+- Účastník nejdřív vidí zadání úkolu (GP Itálie, Verstappen – Norris – Piastri, viz `TASK` v `js/ab.js`). Čas se měří od tlačítka „Začít úkol“ do uložení tipu na GP Itálie. Otevření jiného GP aplikace zaznamená jako chybnou volbu.
+- Po uložení tipu se v aplikaci zobrazí krátké hodnocení (1–5 a poznámka). Po odeslání aplikace sama zapíše variantu, čas, pokusy, zařízení a odpovědi do Google Formu „F1 Predictor – výsledky A/B testu“ (POST na `formResponse`, viz `js/ab.js`).
 - Když účastník dotazník nevyplní a odejde, odešle se aspoň měření (varianta, čas, pokusy, zařízení).
 - Odpovědi: formulář ve složce IT ClientSide na Disku → záložka Odpovědi → Propojit s Tabulkami.
 - Parametry URL pro moderátora:
   - `?variant=A` / `?variant=B` vynutí variantu,
   - `?reset=1` smaže variantu i měření (před dalším účastníkem na stejném zařízení),
   - `?debug=1` zobrazí variantu v patičce.
-- Úkol pro účastníka: *„Najdi GP Itálie, vyber Verstappena, Norrise a Piastriho a ulož tip.“*
+- Zadání úkolu ukazuje aplikace sama, účastníkům stačí poslat odkaz.
 
 ## Co zbývá (Realizace a testování)
 

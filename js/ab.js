@@ -13,7 +13,7 @@ const FORM_FIELDS = {
   seconds: 'entry.1248985722',  // čas v s (povinné)
   attempts: 'entry.883956925',  // počet pokusů
   device: 'entry.1319642808',   // Mobil | Počítač (povinné)
-  wrongGp: 'entry.1837276560',  // Ano | Ne
+  wrongGp: 'entry.1837276560',  // Ano | Ne – zjistí aplikace sama
   ease: 'entry.978422343',      // 1–5
   note: 'entry.94152069',       // volný text
 };
@@ -27,7 +27,7 @@ function toFormData(result, survey = {}) {
   fd.append(FORM_FIELDS.seconds, String(result.seconds).replace('.', ','));
   fd.append(FORM_FIELDS.attempts, String(result.attempts));
   fd.append(FORM_FIELDS.device, result.device);
-  if (survey.wrongGp) fd.append(FORM_FIELDS.wrongGp, survey.wrongGp);
+  if (result.wrongGp) fd.append(FORM_FIELDS.wrongGp, result.wrongGp);
   if (survey.ease) fd.append(FORM_FIELDS.ease, survey.ease);
   if (survey.note) fd.append(FORM_FIELDS.note, survey.note);
   return fd;
@@ -90,32 +90,49 @@ export function getVariant() {
   return random;
 }
 
+// Zadání úkolu pro účastníky A/B testu (úvodní studie, kap. 12, krok 2)
+export const TASK = { raceId: 'ita', drivers: ['ver', 'nor', 'pia'] };
+
 const getSession = () => readJSON(SESSION_KEY, null);
 const setSession = (s) => writeJSON(SESSION_KEY, s);
 
-/** Volá se při zobrazení stránky Závody – spustí měření jen jednou. */
-export function startTimer() {
-  if (!getSession()) setSession({ startedAt: Date.now(), attempts: 0, finished: null });
+/** Stav testu: 'new' (úkol ještě nezačal), 'running', 'done'. */
+export function testState() {
+  const s = getSession();
+  if (!s) return 'new';
+  return s.finished ? 'done' : 'running';
 }
 
-/** Volá se při každém odeslání formuláře (i neúspěšném). */
+/** Spustí měření – volá se tlačítkem „Začít úkol“ (čtení zadání se nepočítá). */
+export function startTimer() {
+  if (!getSession()) setSession({ startedAt: Date.now(), attempts: 0, wrongGp: false, finished: null });
+}
+
+/** Zaznamená otevření závodu; jiné GP než v úkolu = chybná volba. */
+export function registerRaceVisit(raceId) {
+  const s = getSession();
+  if (s && !s.finished && raceId !== TASK.raceId && !s.wrongGp) setSession({ ...s, wrongGp: true });
+}
+
+/** Volá se při každém odeslání formuláře tipu (i neúspěšném). */
 export function registerAttempt() {
   const s = getSession();
   if (s && !s.finished) setSession({ ...s, attempts: s.attempts + 1 });
 }
 
 /**
- * Volá se po úspěšném uložení tipu. Vrátí výsledek měření jen u prvního dokončení,
- * jinak null (další tipy už se do testu nepočítají).
+ * Volá se po úspěšném uložení tipu. Test končí jen uložením tipu na závod z úkolu;
+ * vrátí výsledek měření jednou, jinak null.
  */
 export function finishTimer(raceId) {
   const s = getSession();
-  if (!s || s.finished) return null;
+  if (!s || s.finished || raceId !== TASK.raceId) return null;
   const finished = {
     variant: getVariant(),
     raceId,
     seconds: Math.round((Date.now() - s.startedAt) / 100) / 10,
     attempts: s.attempts,
+    wrongGp: s.wrongGp ? 'Ano' : 'Ne',
     device: detectDevice(),
   };
   setSession({ ...s, finished });

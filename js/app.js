@@ -4,7 +4,10 @@
 import { DRIVERS, RACES, getRace, getDriver, getResult, raceStatus, formatRound } from './data.js';
 import { getTips, getTip, saveTip } from './storage.js';
 import { scoreTip, validateTip, MAX_POINTS, POINTS } from './scoring.js';
-import { getVariant, startTimer, registerAttempt, finishTimer, isDebug, submitResult, flushPending } from './ab.js';
+import {
+  getVariant, startTimer, registerAttempt, registerRaceVisit, finishTimer, testState, TASK,
+  isDebug, submitResult, flushPending,
+} from './ab.js';
 
 const main = document.getElementById('main');
 const POSITIONS = ['p1', 'p2', 'p3'];
@@ -52,7 +55,7 @@ function raceTable(selectedId, tips) {
 }
 
 // ---------- Formulář tipu ----------
-function tipForm(race) {
+function tipForm(race, running = false) {
   const tip = getTip(race.id) ?? {};
   const options = (selected) =>
     `<option value="">Vyber jezdce</option>` +
@@ -69,6 +72,7 @@ function tipForm(race) {
     <section class="tip-panel" aria-labelledby="tip-title">
       <h2 id="tip-title" tabindex="-1">Tvůj tip — ${race.short}</h2>
       <p class="hint">Každého jezdce vyber právě jednou. Pole s * jsou povinná.</p>
+      ${running ? taskReminder() : ''}
       <form id="tip-form" class="tip-form" novalidate>
         ${fields}
         <div class="field field--submit">
@@ -80,8 +84,39 @@ function tipForm(race) {
     </section>`;
 }
 
+// ---------- Zadání A/B úkolu ----------
+const taskRace = () => getRace(TASK.raceId).short;
+const taskReminder = () => `<p class="task-reminder"><strong>Úkol:</strong> ${taskRace()} ·
+  ${TASK.drivers.map((id, i) => `${i + 1}. ${driverName(id)}`).join(' · ')}</p>`;
+
+function renderTaskIntro() {
+  return {
+    title: 'F1 Predictor – tipování závodů Formule 1',
+    html: `
+      <h1 tabindex="-1">Tipni si pódium příští Grand Prix.</h1>
+      <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
+      <section class="task-box" aria-labelledby="task-title">
+        <h2 id="task-title">Tvůj úkol</h2>
+        <p>Najdi v seznamu závodů <strong>${taskRace()}</strong> a tipni si na pódium:</p>
+        <ol class="task-drivers">
+          ${TASK.drivers.map((id, i) => `<li><span>${i + 1}. místo</span> <strong>${driverName(id)}</strong></li>`).join('')}
+        </ol>
+        <p>Pak tip ulož a ohodnoť, jak to šlo.
+          Čas se měří až od kliknutí na „Začít úkol“, zadání si klidně přečti.</p>
+        <button class="btn btn--primary" type="button" id="start-task">Začít úkol</button>
+      </section>`,
+    afterRender: () => document.getElementById('start-task').addEventListener('click', () => {
+      startTimer();
+      render();
+    }),
+  };
+}
+
 function renderRaces(selectedId = null) {
-  startTimer();
+  const state = testState();
+  if (state === 'new') return renderTaskIntro();
+  const running = state === 'running';
+  if (running && selectedId) registerRaceVisit(selectedId);
   const tips = getTips();
   const race = selectedId ? getRace(selectedId) : null;
 
@@ -100,9 +135,10 @@ function renderRaces(selectedId = null) {
     html: `
       <h1 tabindex="-1">Tipni si pódium příští Grand Prix.</h1>
       <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
+      ${running ? taskReminder() : ''}
       <h2 class="section-title">Vyber závod</h2>
       ${variant === 'A' ? raceCards(selectedId, tips) : raceTable(selectedId, tips)}
-      ${race ? tipForm(race) : ''}`,
+      ${race ? tipForm(race, running) : ''}`,
     afterRender: race ? () => bindTipForm(race) : null,
   };
 }
@@ -166,19 +202,13 @@ function showSurvey(container, ab) {
 
   container.insertAdjacentHTML('beforeend', `
     <section class="ab-box" aria-labelledby="ab-title">
-      <h3 id="ab-title">Úkol je splněný – ještě dvě rychlé otázky</h3>
+      <h3 id="ab-title">Úkol je splněný – ještě krátké hodnocení</h3>
       <dl>
         <dt>Varianta</dt><dd>${ab.variant}</dd>
         <dt>Čas</dt><dd>${ab.seconds.toLocaleString('cs-CZ')} s</dd>
         <dt>Pokusy o odeslání</dt><dd>${ab.attempts}</dd>
       </dl>
       <form id="ab-survey" class="survey" novalidate>
-        <fieldset aria-describedby="wrongGp-error">
-          <legend>Vybral(a) jsi nejdřív jiné GP, než bylo v úkolu? *</legend>
-          <label class="choice"><input type="radio" name="wrongGp" value="Ano"> Ano</label>
-          <label class="choice"><input type="radio" name="wrongGp" value="Ne"> Ne</label>
-          <p class="field-error" id="wrongGp-error"></p>
-        </fieldset>
         <fieldset aria-describedby="ease-error">
           <legend>Jak jednoduché bylo splnit úkol? *</legend>
           <div class="scale">${scale}</div>
@@ -202,17 +232,15 @@ function showSurvey(container, ab) {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const wrongGp = form.elements.wrongGp.value;
     const ease = form.elements.ease.value;
-    document.getElementById('wrongGp-error').textContent = wrongGp ? '' : 'Vyber Ano, nebo Ne.';
     document.getElementById('ease-error').textContent = ease ? '' : 'Vyber hodnocení 1–5.';
-    if (!wrongGp || !ease) {
-      form.querySelector(`input[name="${wrongGp ? 'ease' : 'wrongGp'}"]`).focus();
+    if (!ease) {
+      form.querySelector('input[name="ease"]').focus();
       return;
     }
 
     form.querySelector('button').disabled = true;
-    const ok = await submitResult(ab, { wrongGp, ease, note: form.elements.note.value.trim() });
+    const ok = await submitResult(ab, { ease, note: form.elements.note.value.trim() });
     form.remove();
     status.className = `form-message form-message--${ok ? 'ok' : 'error'}`;
     status.textContent = ok
